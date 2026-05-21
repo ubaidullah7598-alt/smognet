@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}SmogNet AI | Model Evaluation{% endblock %}
+
+{% block content %}
+<section class="container py-5">
+  <div class="section-title">
+    <span>Model Evaluation</span>
+    <h2>Real metrics from saved X_test and y_test</h2>
+  </div>
+
+  {% for warning in evaluation.warnings %}
+  <div class="alert alert-warning">{{ warning }}</div>
+  {% endfor %}
+
+  {% if evaluation.models %}
+  <ul class="nav nav-pills mb-4" id="modelTabs" role="tablist">
+    {% for name, model in evaluation.models.items() %}
+    <li class="nav-item" role="presentation">
+      <button class="nav-link {% if loop.first %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#model-{{ loop.index }}" type="button">{{ name }}</button>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <div class="tab-content">
+    {% for name, model in evaluation.models.items() %}
+    <div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="model-{{ loop.index }}">
+      <div class="glass-card mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div>
+            <h3 class="mb-1">{{ name }}</h3>
+            <p class="text-muted mb-0">Model file: {{ model.model_file }}</p>
+          </div>
+          <span class="badge rounded-pill text-bg-primary">Real evaluation</span>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="metric-card glass-card"><span>Accuracy</span><strong>{{ "%.3f"|format(model.accuracy) }}</strong></div></div>
+        <div class="col-md-3"><div class="metric-card glass-card"><span>Precision</span><strong>{{ "%.3f"|format(model.precision) }}</strong></div></div>
+        <div class="col-md-3"><div class="metric-card glass-card"><span>Recall</span><strong>{{ "%.3f"|format(model.recall) }}</strong></div></div>
+        <div class="col-md-3"><div class="metric-card glass-card"><span>F1-score</span><strong>{{ "%.3f"|format(model.f1_score) }}</strong></div></div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-6"><div class="chart-card glass-card"><div id="cm-{{ loop.index }}"></div></div></div>
+        {% if model.classification_report_chart %}
+        <div class="col-lg-6"><div class="chart-card glass-card"><div id="report-{{ loop.index }}"></div></div></div>
+        {% endif %}
+        {% if model.roc_curve %}
+        <div class="col-lg-6"><div class="chart-card glass-card"><div id="roc-{{ loop.index }}"></div></div></div>
+        {% elif model.roc_message %}
+        <div class="col-lg-6"><div class="glass-card h-100"><h5>ROC Curve</h5><p class="text-muted">{{ model.roc_message }}</p></div></div>
+        {% endif %}
+        {% if model.feature_importance %}
+        <div class="col-lg-6"><div class="chart-card glass-card"><div id="fi-{{ loop.index }}"></div></div></div>
+        {% endif %}
+      </div>
+
+      <div class="glass-card mt-4">
+        <h5>Classification Report</h5>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead><tr>{% for key in model.classification_report[0].keys() %}<th>{{ key }}</th>{% endfor %}</tr></thead>
+            <tbody>
+            {% for row in model.classification_report %}
+              <tr>{% for value in row.values() %}<td>{{ value }}</td>{% endfor %}</tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state glass-card">
+    <i class="fa-solid fa-chart-simple"></i>
+    <h3>No supervised model evaluation could be displayed</h3>
+    <p>Saved models or test labels are unavailable.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const evaluation = {{ evaluation | tojson }};
+  let idx = 1;
+  Object.values(evaluation.models || {}).forEach((model) => {
+    renderPlotlyChart(`cm-${idx}`, JSON.parse(model.confusion_matrix));
+    if (model.classification_report_chart) renderPlotlyChart(`report-${idx}`, JSON.parse(model.classification_report_chart));
+    if (model.roc_curve) renderPlotlyChart(`roc-${idx}`, JSON.parse(model.roc_curve));
+    if (model.feature_importance) renderPlotlyChart(`fi-${idx}`, JSON.parse(model.feature_importance));
+    idx += 1;
+  });
+</script>
+{% endblock %}

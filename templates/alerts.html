@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}SmogNet AI | Alerts{% endblock %}
+
+{% block content %}
+<section class="container py-5">
+  <div class="section-title">
+    <span>Public Health Alerts</span>
+    <h2>Generated alert history</h2>
+  </div>
+
+  <div class="row g-4">
+    {% for alert in alerts %}
+    <div class="col-lg-6">
+      <article class="glass-card alert-card h-100">
+        <div class="d-flex justify-content-between gap-3 align-items-start">
+          <div>
+            <h4 class="mb-1">{{ alert.city }}</h4>
+            <p class="text-muted small mb-0"><i class="fa-regular fa-clock me-1"></i>{{ alert.datetime }}</p>
+          </div>
+          <span class="risk-badge risk-{{ alert.risk_level|lower }}">{{ alert.risk_level }}</span>
+        </div>
+        <div class="my-3">
+          <span class="badge text-bg-secondary">{{ alert.probable_source }}</span>
+          <span class="badge text-bg-warning">{{ alert.severity }}</span>
+        </div>
+        <p>{{ alert.message }}</p>
+        <div class="recommendation">
+          <strong><i class="fa-solid fa-shield-heart me-2"></i>Recommended action</strong>
+          <p class="mb-0">{{ alert.recommended_actions }}</p>
+        </div>
+      </article>
+    </div>
+    {% else %}
+    <div class="col-12">
+      <div class="empty-state glass-card">
+        <i class="fa-solid fa-bell-slash"></i>
+        <h3>No alerts found</h3>
+        <p>Run the full SmogNet pipeline to generate public alerts.</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

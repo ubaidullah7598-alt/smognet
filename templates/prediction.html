@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}SmogNet AI | Prediction{% endblock %}
+
+{% block content %}
+<section class="container py-5">
+  <div class="section-title">
+    <span>Real-Time Prediction</span>
+    <h2>Analyze one city sensor reading</h2>
+  </div>
+
+  {% if error %}
+  <div class="alert alert-danger">{{ error }}</div>
+  {% endif %}
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <form class="glass-card sticky-lg-top form-card" method="post" action="{{ url_for('predict') }}" data-loading-form>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">City</label>
+            <select class="form-select" name="city" required>
+              {% for city in cities %}
+              <option value="{{ city }}">{{ city }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">DateTime</label>
+            <input class="form-control" type="text" name="datetime" value="2024-11-15 18:00:00" required>
+          </div>
+          {% for field, label, value, step in [
+            ('pm25', 'PM2.5', 250, '1'),
+            ('pm10', 'PM10', 360, '1'),
+            ('no', 'NO', 80, '1'),
+            ('no2', 'NO2', 120, '1'),
+            ('so2', 'SO2', 40, '1'),
+            ('nh3', 'NH3', 55, '1'),
+            ('co', 'CO', 6, '0.1'),
+            ('o3', 'O3', 90, '1')
+          ] %}
+          <div class="col-6">
+            <label class="form-label">{{ label }}</label>
+            <input class="form-control" type="number" min="0" step="{{ step }}" name="{{ field }}" value="{{ value }}" required>
+          </div>
+          {% endfor %}
+          <div class="col-12">
+            <button class="btn btn-gradient w-100 btn-lg" type="submit"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Predict</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="col-lg-8">
+      {% if prediction %}
+      {% set result = prediction.result %}
+      <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="metric-card glass-card"><span>Status</span><strong>{{ result.status }}</strong></div></div>
+        <div class="col-md-3"><div class="metric-card glass-card"><span>Risk level</span><strong>{{ result.risk_level }}</strong></div></div>
+        <div class="col-md-3"><div class="metric-card glass-card"><span>Anomaly score</span><strong>{{ result.anomaly_score }}</strong></div></div>
+        <div class="col-md-3"><div class="metric-card glass-card"><span>Source</span><strong>{{ result.probable_source }}</strong></div></div>
+      </div>
+
+      <div class="alert alert-warning shadow-sm">
+        <h5><i class="fa-solid fa-bullhorn me-2"></i>Public Health Alert</h5>
+        <p class="mb-0">{{ result.public_alert }}</p>
+      </div>
+
+      <div class="row g-4 mt-1">
+        <div class="col-md-6">
+          <div class="glass-card h-100">
+            <h5>Multiple Reasons</h5>
+            <ul class="icon-list">
+              {% for reason in result.reasons %}
+              <li>{{ reason }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="glass-card h-100">
+            <h5>Recommended Actions</h5>
+            <ul class="icon-list check-list">
+              {% for action in result.recommended_actions %}
+              <li>{{ action }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4 mt-1">
+        <div class="col-md-6"><div class="chart-card glass-card"><div id="pollutantChart"></div></div></div>
+        <div class="col-md-6"><div class="chart-card glass-card"><div id="baselineChart"></div></div></div>
+        <div class="col-md-6"><div class="chart-card glass-card"><div id="sourceChart"></div></div></div>
+        <div class="col-md-6"><div class="glass-card h-100"><h5>City Map Marker</h5><div id="predictionMap" class="map-box"></div></div></div>
+      </div>
+      {% else %}
+      <div class="empty-state glass-card">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+        <h3>Submit sensor values to generate prediction intelligence</h3>
+        <p>Status, risk, reasons, charts, public alert, and city map will appear here.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if prediction %}
+<script>
+  renderPlotlyChart('pollutantChart', {{ prediction.charts.pollutants | safe }});
+  renderPlotlyChart('baselineChart', {{ prediction.charts.baseline | safe }});
+  renderPlotlyChart('sourceChart', {{ prediction.charts.sources | safe }});
+  renderCityMap('predictionMap', {{ prediction.map_data | tojson }});
+</script>
+{% endif %}
+{% endblock %}

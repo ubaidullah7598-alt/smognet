@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}SmogNet AI | Dashboard{% endblock %}
+
+{% block content %}
+<section class="container py-5">
+  <div class="section-title">
+    <span>Operational Dashboard</span>
+    <h2>SmogNet intelligence overview</h2>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="metric-card glass-card"><span>Dataset rows</span><strong>{{ summary.shape[0] }}</strong></div></div>
+    <div class="col-md-3"><div class="metric-card glass-card"><span>Cities</span><strong>{{ summary.city_count }}</strong></div></div>
+    <div class="col-md-3"><div class="metric-card glass-card"><span>Spike rows</span><strong>{{ spike_summary.spikes }}</strong></div></div>
+    <div class="col-md-3"><div class="metric-card glass-card"><span>Duplicates</span><strong>{{ summary.duplicate_rows }}</strong></div></div>
+  </div>
+
+  {% if focus_map and prediction %}
+  <div class="glass-card mb-4">
+    <h5>Selected City Map</h5>
+    <div id="focusPredictionMap" class="map-box map-tall"></div>
+  </div>
+  <div class="glass-card mb-4">
+    <h5>Pakistan Pollution Map</h5>
+    <div id="focusDatasetMap" class="map-box map-tall"></div>
+  </div>
+  {% endif %}
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="glass-card h-100">
+        <h5>Top Source Classes</h5>
+        <div class="list-group list-group-flush">
+          {% for row in source_counts %}
+          <div class="list-group-item d-flex justify-content-between bg-transparent px-0">
+            <span>{{ row.source_class }}</span>
+            <strong>{{ row.count }}</strong>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="glass-card h-100">
+        <h5>Recent Public Alerts</h5>
+        {% for alert in alerts %}
+        <div class="mini-alert">
+          <strong>{{ alert.city }}</strong>
+          <span>{{ alert.datetime }}</span>
+          <p>{{ alert.message[:170] }}...</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if focus_map and prediction %}
+<script>
+  renderCityMap('focusPredictionMap', {{ prediction.map_data | tojson }});
+  renderDatasetMap('focusDatasetMap', {{ dataset_map | tojson }});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}SmogNet AI | Analytics{% endblock %}
+
+{% block content %}
+<section class="container py-5">
+  <div class="section-title">
+    <span>Dataset Analytics</span>
+    <h2>Pakistan air quality intelligence</h2>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="metric-card glass-card"><span>Rows</span><strong>{{ summary.shape[0] }}</strong></div></div>
+    <div class="col-md-3"><div class="metric-card glass-card"><span>Columns</span><strong>{{ summary.shape[1] }}</strong></div></div>
+    <div class="col-md-3"><div class="metric-card glass-card"><span>Cities</span><strong>{{ summary.city_count }}</strong></div></div>
+    <div class="col-md-3"><div class="metric-card glass-card"><span>Duplicates</span><strong>{{ summary.duplicate_rows }}</strong></div></div>
+  </div>
+
+  <div class="glass-card mb-4">
+    <h5>Date range</h5>
+    <p class="mb-0">{{ summary.date_range }}</p>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="glass-card h-100">
+        <h5>Pollutant Summary Statistics</h5>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead><tr>{% if summary.pollutant_summary %}{% for key in summary.pollutant_summary[0].keys() %}<th>{{ key }}</th>{% endfor %}{% endif %}</tr></thead>
+            <tbody>
+            {% for row in summary.pollutant_summary %}
+              <tr>{% for value in row.values() %}<td>{{ value }}</td>{% endfor %}</tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="glass-card h-100">
+        <h5>Missing Values</h5>
+        <div class="table-responsive">
+          <table class="table table-sm">
+            <thead><tr><th>Column</th><th>Missing</th></tr></thead>
+            <tbody>
+            {% for row in summary.missing_values %}
+              <tr><td>{{ row.column }}</td><td>{{ row.missing_values }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass-card mt-4">
+    <h5>Pakistan Pollution Map</h5>
+    <div id="datasetMap" class="map-box map-tall"></div>
+  </div>
+
+  <div class="row g-4 mt-1">
+    {% for chart_id, title in [
+      ('pollutant_distributions', 'Pollutant Distributions'),
+      ('pollutant_trend', 'Pollutant Trend Over Time'),
+      ('city_average_pollution', 'City-wise Average Pollution'),
+      ('correlation_heatmap', 'Correlation Heatmap'),
+      ('pm_scatter', 'PM2.5 vs PM10 Scatter'),
+      ('monthly_pattern', 'Monthly Pattern'),
+      ('seasonal_pattern', 'Seasonal Pattern'),
+      ('anomaly_timeline', 'Anomaly Timeline'),
+      ('source_counts', 'Source Classification Count')
+    ] %}
+      {% if charts.get(chart_id) %}
+      <div class="col-lg-6">
+        <div class="chart-card glass-card">
+          <h5>{{ title }}</h5>
+          <div id="{{ chart_id }}"></div>
+        </div>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  renderDatasetMap('datasetMap', {{ map_data | tojson }});
+  const analyticsCharts = {{ charts | tojson }};
+  Object.entries(analyticsCharts).forEach(([id, spec]) => renderPlotlyChart(id, JSON.parse(spec)));
+</script>
+{% endblock %}
